@@ -31,3 +31,9 @@ Lifelog 数据底座的 schema 与种子数据真源（Neon Postgres）。
 - `.github/workflows/deploy.yml`：推 `main` 且改到 `neon.ts`/`db/schema/**` 时触发
   （先桶后表）。需在 GitHub Secrets 配置 `NEON_API_KEY` 与 `DATABASE_URL`；
   封面二进制不在流水线内（单独同步到桶）。
+
+
+## 设计标准
+
+- Glance UI 设计标准（字号/颜色/间距/组件）：`docs/2026-12-09-glance-ui-design-standard.md`
+  —— 本仓库只拥有数据模型；该文档约束所有消费方（含 Glance 容器、未来 Evidence/Next.js）的展示层。

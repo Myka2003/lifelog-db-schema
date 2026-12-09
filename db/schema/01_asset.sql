@@ -64,3 +64,9 @@ comment on view serving.work_cover is '派生视图：作品封面公开 URL（�
 -- 重建库时必须保留这一行；权限最小：仅 USAGE + SELECT on view。
 grant usage on schema serving to grafanareader;
 grant select on serving.work_cover to grafanareader;
+
+-- serving 默认特权：将来新视图自动给 grafanareader SELECT + USAGE（防同类事故重演）。
+-- 仅对 owner=neondb_owner 建的对象生效；重建库时按序执行自动带上。
+alter default privileges for role neondb_owner in schema serving
+  grant select on tables to grafanareader;
+grant usage on schema serving to grafanareader;

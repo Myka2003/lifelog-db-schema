@@ -1,0 +1,46 @@
+name: Deploy schema & buckets
+
+# 只在本仓库的 IaC/表结构变更时触发（推 main）。内容（封面文件）不在此流水线内。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'neon.ts'
+      - 'db/schema/**'
+      - 'scripts/apply-schema.sh'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+# 同一时间只跑一个 deploy，取消进行中的旧运行
+concurrency:
+  group: lifelog-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install deps (for neon.ts)
+        run: npm ci
+
+      - name: Neon — apply bucket policy (neon.ts)
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          npm install -g neon@latest
+          neon deploy --project-id sweet-silence-15318928 --branch main --no-env-pull -y
+
+      - name: Postgres — apply schema migrations (idempotent)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y postgresql-client
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select 1"
+          bash scripts/apply-schema.sh

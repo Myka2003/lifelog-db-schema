@@ -1,0 +1,28 @@
+{
+  "name": "glance",
+  "version": "1.0.0",
+  "description": "Lifelog 数据底座的 schema 与种子数据真源（Neon Postgres）。",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Myka2003/lifelog-db-schema.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Myka2003/lifelog-db-schema/issues"
+  },
+  "homepage": "https://github.com/Myka2003/lifelog-db-schema#readme",
+  "dependencies": {
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21"
+  }
+}

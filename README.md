@@ -22,3 +22,12 @@ Lifelog 数据底座的 schema 与种子数据真源（Neon Postgres）。
 ## 密钥
 
 连接串、S3 密钥、Viewer Token 一律走本地 secret store / 环境变量，不进 git。
+
+## IaC 与部署（推 main 自动对齐）
+
+- 桶结构由 `neon.ts` 声明（仅 `lifelog-covers: public_read`），`neon config plan` 是 dry-run，
+  `neon deploy` 是 apply。本地已 `neon link`（`.neon` 不进 git）。
+- 表结构由 `db/schema/*.sql` 按序幂等执行（`bash scripts/apply-schema.sh`）。
+- `.github/workflows/deploy.yml`：推 `main` 且改到 `neon.ts`/`db/schema/**` 时触发
+  （先桶后表）。需在 GitHub Secrets 配置 `NEON_API_KEY` 与 `DATABASE_URL`；
+  封面二进制不在流水线内（单独同步到桶）。

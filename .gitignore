@@ -10,3 +10,6 @@
 
 # 封面二进制（存 Neon Object Storage，不进 git）
 /covers/
+.neon
+.pi/
+node_modules/

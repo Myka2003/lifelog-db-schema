@@ -58,3 +58,9 @@ join core.asset a on a.entity_id = e.id and a.role = 'cover'
 where a.storage = 'neon' and a.object_key is not null;
 
 comment on view serving.work_cover is '派生视图：作品封面公开 URL（可整层 DROP 重建）';
+
+-- grafanareader 只读端口（Grafana 数据源账号）：
+-- 新 schema（serving）默认无 USAGE 时，Glance 经 Grafana 查询 recent 会整帧为空（stats 照常）。
+-- 重建库时必须保留这一行；权限最小：仅 USAGE + SELECT on view。
+grant usage on schema serving to grafanareader;
+grant select on serving.work_cover to grafanareader;

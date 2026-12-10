@@ -145,7 +145,7 @@
 ### 4.6 列表预览与海报墙的宽度三档（2026-12-10 定，对应 Glance 原生列宽）
 
 Glance 原生只有页面宽三档（`slim 1100 / default 1600 / wide 1920`）与列宽两档
-（`small` 定宽 300px、`full` 剩余宽），自定义组件必须落进这三档，不另发明全宽。
+（`small` 定宽 300px、`full` 剩余宽），需要整宽时放 `head-widgets`（不进列，占页面整宽，如 Home 的 Grid Hero）；列表保持 `small` 列，不把热力图压进半宽。
 
 | 档 | 落点 | 海报尺寸 | 用途 |
 |---|---|---|---|
@@ -155,7 +155,7 @@ Glance 原生只有页面宽三档（`slim 1100 / default 1600 / wide 1920`）�
 
 - 列表预览与海报墙**分两处**：预览在 `small` 列、墙在 `full` 列的 `group` 标签下；
   不再把列表条塞进墙的同一个 tab 里（Group 子组件标题会被强制隐藏，层级表达不清）。
-- 拼条封面取前 10 张（Top10 显示全），列序 `lt/c0..c9/ln/la/lu`，见数据仓
-  `db/queries/list-strip.sql`；模板见独立仓 `glance-list-strip`。
+- 拼条封面始终只取前 5 张（`lt/c0..c4/ln/la/lu`），见数据仓
+  `db/queries/list-strip.sql`；模板见独立仓 `glance-list-strip`。列表 widget 一律 `frameless: true`（boardless，原生）。
 - 描边用细白内描边（`inset 0 0 0 1px var(--color-widget-background-highlight)`），
   阴影只保留叠放右投影一层，禁止粗灰 `border` + 重双层阴影。

@@ -1,4 +1,4 @@
--- 活动详情·通用主图点列: 最新一场有点的活动, 按时间序抽稀(~120点)
+-- 活动详情·通用主图点列: 最新一场有点的活动, 按时间序抽稀(~600点)
 -- 列: t(分钟, 从起点), hr(bpm), pace(min/km, 由 speed_mps 换算), elev(m), dist(km, 累计)
 -- 渲染层(Glance)拼装: 心率主图(绝对视觉重心)读 t/hr; 配速/海拔子带读同一 t
 -- 有氧/无 GPS 活动共用同一契约的点列形状(心率恒有, 配速/海拔有则画)
@@ -24,7 +24,7 @@ SELECT round(tmin::numeric, 1) AS t,
        elevation_m AS elev,
        CASE WHEN distance_m IS NULL THEN NULL ELSE round((distance_m / 1000.0)::numeric, 2) END AS dist
 FROM pts, tot
-WHERE rn % GREATEST(1, floor(tot.n / 120.0)::int) = 1
+WHERE rn % GREATEST(1, floor(tot.n / 600.0)::int) = 1
    OR rn = tot.n
 ORDER BY rn;
 

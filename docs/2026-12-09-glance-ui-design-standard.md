@@ -159,3 +159,103 @@ Glance 原生只有页面宽三档（`slim 1100 / default 1600 / wide 1920`）�
   `db/queries/list-strip.sql`；模板见独立仓 `glance-list-strip`。列表 widget 一律 `frameless: true`（boardless，原生）。
 - 描边用细白内描边（`inset 0 0 0 1px var(--color-widget-background-highlight)`），
   阴影只保留叠放右投影一层，禁止粗灰 `border` + 重双层阴影。
+
+### 4.7 尺寸体系（2026-12-10 补：容器宽决定一切，海报按宽缩放）
+
+尺寸不是视口魔法数，是 widget 容器宽的函数。上游 `.widget-content` 是
+`container-type: inline-size; container-name: widget` 的容器，`@container widget`
+在其后代生效；自定义容器（如 list-strip）必须挂在祖先节点上，元素不能查自己。
+
+| 容器宽（widget 内容区） | 海报宽 | 圆角 | 落点 |
+|---|---|---|---|
+| >1100px | 约 150px（8 列上限） | 5px | 海报墙桌面（Letterboxd `-p150` 标准宽） |
+| 651~1100px | 约 118px | 4px | 海报墙中档（列数浮动） |
+| ≤650px | 两列约 168px | 5px | 海报墙手机档（原生 cards-grid ≤650 同为 2 列） |
+| small 列（300px，内容 266px） | 列表小图 74px 叠放 / Review 封面 54×81 | 小图 2~3px 流体 | 列表条、Review 行 |
+| >420px（手机全宽列） | 列表海报 98px | 流体 | 列表条手机档 |
+
+- 圆角按海报宽缩放：大图 5px、小图 2~3px，写 `clamp(2px, Ncqw, 上限)` 流体值，
+  禁止一套弧度从全宽通吃到 small（小图上会变成球，宽图上又方）。Letterboxd 的
+  `--poster-border-radius-clamped` 就是这个思路：比例 × 宽度、上下限钳制。
+- 字号全档不变（h6 海报文、h3 Review 标题、h2 头部数字）；≤550px 根字号 9.4px 是
+  上游行为（h6≈10.3px），不额外放大。
+- 页面三档不变：`slim 1100 / default 1600 / wide 1920`；需要整宽用 `head-widgets`。
+- **标准高度**：固定分页时每页行数定死（海报墙 3 行），墙体 `min-height` 按
+  三行计算（`3×(海报高+meta 行高)+2×行距`），末页不足不塌陷、切页不跳高。
+  行高 = 海报高（宽×1.5）+ meta 高（只留星行时约 21px，三行时约 54px）。
+
+### 4.8 动态与交互（无 JS 优先，已有件别重造）
+
+| 件 | 机制 | 用在哪 |
+|---|---|---|
+| 列切换（二级页感） | ≤1190px 时底部圆点 radio + `:has()` 只显示选中列；默认 = 第一个 `full` 列 | 文娱/健康体育手机端两列互斥 |
+| 组标签 | `group` 的 button + JS 切换（原生） | 海报墙四媒介 |
+| 展开/收起 | `.collapsible-container` + `.expand-toggle-button`（Show more） | 长列表/网格 |
+| 分页/切换 | radio + `:has()` + `nth-child` 切片（服务端取满，CSS 分页） | 海报墙上下页、热力年份 |
+| 悬停选中 | 海报卡 `::before` 遮罩渐暗（`.28`，200ms）；不按 `(hover:hover)` 门控（无头/部分桌面会上报 hover:none 误杀） | 海报墙卡片 |
+| 跨 widget 跳转 | 列表点击 → 外部脚本委托点击目标 group 标签（`document.head` 加载，见 4.9） | 列表 → 海报墙 |
+
+- 页面内容是 JS `fetch` 后 `innerHTML` 注入的：**widget 模板里的内联 `<script>` 永远不执行**。
+  需要脚本时放 `config/assets/*.js`，经 `document.head` 引入（`defer`），
+  document 级委托在注入前就注册、注入后仍有效。
+- 触屏没有 hover 指针，不用 `(hover:hover)` 门控；焦点可见用 `:focus-visible` 同款暗色。
+- 动画只用已有的：列淡入（`columnEntrance`）、组内容方向滑动（`.3s`）、
+  展开项 staggered 延迟（`20ms/40ms` 递增），不新发明关键帧。
+
+### 4.9 Bleed 安全区（boardless 时内容不能贴边）
+
+`frameless: true` 只去掉 widget 边框/底板，会连带去掉内边距——内容直接贴到列边，
+看起来比有框时更挤。补法是**透明留白（bleed）**，不是把边框画回来：
+
+- 横向：在 strip 外层 `padding-inline: var(--widget-content-horizontal-padding)`
+  （桌面 17px / 手机 10px，随上游变量自动缩放），不写负 margin 魔法数。
+  负 margin 曾试过（`margin-inline:-17px`），会被容器宽计算抵消（海报按 22% 反推贴回原点），已废弃。
+- 纵向：`padding-block` 小值（如 4px）让海报阴影不贴标题行；标题行本身有
+  `.widget-header` 的 9px 下边距隔开。
+- 验收：首张海报的 x 应与标题文字 x、与上方卡片框线内缘同一条线（差 ≤2px 为阴影环）。
+  桌面实测：列表首图 x 与标题文字同列、距列左缘 17px；未补 bleed 时是 0~1px（贴边）。
+
+### 4.10 主题（深/浅双套，数据色必须双套）
+
+上游机制：`theme:` 段不设 = 默认深色（背景亮度 9%）+ 内置浅色预设（`default-light`，
+背景 95%、对比倍率 1.3、文字饱和 0.5）。切换靠右上角选择器 + cookie `theme`（两年）；
+`<html data-scheme="light|dark">` 由选中预设决定，CSS 用 `:root[data-scheme="light"]` 分套。
+全站不设 `theme:` 自定义色，不关选择器。
+
+- 语义色（文字/背景/边框/星星）本来就随 scheme 变，自定义组件只用语义变量即可双套成立。
+- **数据色必须双套**：热力空日/阶梯色、多系列轮转色、折线/堆叠/详情曲线色，
+  抽成 `--lifelog-*` 变量（深色默认一版、浅色一版收饱和提对比），模板只写
+  `fill="var(--lifelog-…)"`，不再写死 hex（SVG fill 支持 CSS 变量）。
+  浅色下空日格 `#161b22`（深砖黑）是第一个翻车点——浅底上必须换浅灰。
+- 阴影/白环按 scheme 分：浅色下黑影减淡（.6→.18、双层影→.08/.12），
+  白环 `rgba(255,255,255,…)` 在白底上消失，浅色改走 `var(--color-widget-content-border)`。
+- 海报细白边变量 `--lifelog-frame-w/c` 两组件共用一份（部署侧调色板里定义一次）；
+  只写引用不写定义时变量为空、整条 `box-shadow` 被丢弃（曾发生）。
+
+### 4.11 组件标准（每个组件仓的交付物）
+
+组件 = 独立仓 `Myka2003/glance-*`，与部署仓 `Myka2003/glance`（无状态消费者）分离；
+业务 SQL 只进数据底座 `db/queries/`，通用仓保持中性（占位数据源/示例帧）。
+
+每个组件仓必须包含：
+
+| 文件 | 要求 |
+|---|---|
+| `*-template.txt` | 参数化模板（占位：标题/看板链接/数据源/refId），无业务表名 |
+| `*.css` | 样式并入 `theme.custom-css-file`；字号 h 档、颜色语义变量、尺寸按容器宽分档 |
+| `*.yml` | 已上线版完整示例（真实 Grafana 数据源），注释写清契约与依赖 |
+| `sql/example-*.sql` | 中性列序示例（列序即契约），注释提醒 `LIMIT` 与取满策略 |
+| `README.md` | 契约（帧列序）、快速接入五步、设计原则、尺寸/分页/高度标准 |
+
+组件间的通用约定：
+
+- **契约帧列序固定**：海报墙/Review 共用 `t/o/y/cr/pf/s/cm/u/cov`，列表条
+  `lt/c0..c4/ln/la/lu`（始终 5 张封面，不扩 10）。改列序先改数据仓查询再改模板。
+- **同契约两种版式**：条目行（Review，窄列、标题+评分+短评成段）↔ 海报墙（网格、
+  只留星行）。同一份数据按场景选版式，不为新场景复制一套 SQL。
+- **列表 ↔ 海报墙跳转**：列表点击经 `pw-jump.js` 委托切组标签（见 4.8），
+  豆列直达取消，条目页入口保留在墙内海报点击。
+- **分页只做前端切片**：Glance 无查询参数，服务端取满（墙 LIMIT 72），
+  radio 页码按容器断点切片（桌面 24/页、手机 6/页）；禁止为分页拆多个 widget。
+- **验收**：改组件后桌面 + 390px 各一遍，查 0 `widget-error`、条数/图数与 SQL 一致、
+  无横向溢出、切页高度不变；截图先查代理再怀疑布局（本机代理会拦图床，空框≠布局坏）。

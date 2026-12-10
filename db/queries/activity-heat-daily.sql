@@ -1,5 +1,5 @@
--- 体育多系列日聚合（喂 glance-heatmap 通用模板；列序即颜色顺序：running/treadmill/strength）
--- 输出列: d w wd n(当日总场次) s0/s1/s2(各类型当日时长·分钟, opacity 锚点) lb(悬停明细, 三行结构)
+-- 体育多系列日聚合（喂 glance-heatmap 通用模板；列序即颜色顺序：running/treadmill/strength/elliptical/other）
+-- 输出列: d w wd n(当日总场次) s0..s4(各类型当日时长·分钟, opacity 锚点) lb(悬停明细, 每场两行)；other=cycling/hiking/walking/stair_stepper
 -- 明细结构: 标题行[时分 名称] / 数据行[距离 时长 心率] / 热量行[千卡 点数 地点], 场间空行
 -- 窗口与模板的 options.year 保持一致（当前固定 2025-12-29 起）；通用模板见 Myka2003/glance-heatmap。
 SELECT gs::date::text AS d,
@@ -9,6 +9,8 @@ SELECT gs::date::text AS d,
        coalesce(cnt.running, 0) AS s0,
        coalesce(cnt.treadmill, 0) AS s1,
        coalesce(cnt.strength, 0) AS s2,
+       coalesce(cnt.elliptical, 0) AS s3,
+       coalesce(cnt.other, 0) AS s4,
        coalesce(meta.label, '') AS lb
 FROM generate_series(DATE '2025-12-29', CURRENT_DATE, INTERVAL '1 day') gs
 LEFT JOIN (
@@ -16,7 +18,9 @@ LEFT JOIN (
     count(*) AS n,
     coalesce(sum(duration_s) FILTER (WHERE activity_type = 'running') / 60.0, 0) AS running,
     coalesce(sum(duration_s) FILTER (WHERE activity_type = 'treadmill_running') / 60.0, 0) AS treadmill,
-    coalesce(sum(duration_s) FILTER (WHERE activity_type = 'strength_training') / 60.0, 0) AS strength
+    coalesce(sum(duration_s) FILTER (WHERE activity_type = 'strength_training') / 60.0, 0) AS strength,
+    coalesce(sum(duration_s) FILTER (WHERE activity_type = 'elliptical') / 60.0, 0) AS elliptical,
+    coalesce(sum(duration_s) FILTER (WHERE activity_type NOT IN ('running','treadmill_running','strength_training','elliptical')) / 60.0, 0) AS other
   FROM activity.session GROUP BY local_date
 ) cnt ON cnt.local_date = gs::date
 LEFT JOIN (

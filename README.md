@@ -13,6 +13,7 @@ Lifelog 数据底座的 schema 与种子数据真源（Neon Postgres）。
 - `db/schema/00_media.sql` — 四层最小集（raw/core/media）
 - `db/schema/01_asset.sql` — 附件层 `core.asset` + serving 视图（由 `cover_url` 回填）
 - `db/seed/` — 种子导入（豆瓣影视/音乐/游戏/读书，幂等）
+- `db/queries/` — 第④层派生查询（只读 SELECT，如热力图日聚合 `media-heat-daily.sql` / `activity-heat-daily.sql`，喂通用组件契约）
 - `docs/2026-12-02-lifelog-data-model.md` — 四层结构与第 2.1 节附件规则
 
 ## 重建

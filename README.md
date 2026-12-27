@@ -14,6 +14,7 @@ Lifelog 数据底座的 schema 与种子数据真源（Neon Postgres）。
 - `db/schema/01_asset.sql` — 附件层 `core.asset` + serving 视图（由 `cover_url` 回填）
 - `db/schema/02_ranking.sql` — 豆列排行与展示顺序，不把位次混入评分
 - `db/roles/glance-public.sql` — 一次性初始化公开查询端只读角色，**不在自动部署流程内**；需先验证访问范围、授权和现有角色
+- `db/serving/public-health.sql` — 健康体育的 7 个公开图表视图。依赖已存在的活动、轨迹、睡眠数据及受限角色，单独在隔离分支验收后应用。按日、周或相对分钟展示，无地点名、绝对坐标、设备、会话标识或原始 JSON。抽稀轨迹仍可能因形状被识别。授权仅限视图，不能给公开端底表权限。
 - `scripts/export-public-covers.mjs` — 只读导出已关联的公开封面；用隔离目录生成原键、发布文件、同源映射和逐文件 SHA-256
 - `db/seed/` — 种子导入（豆瓣影视/音乐/游戏/读书，幂等）
 - `db/queries/` — 第④层派生查询（只读 SELECT，如热力图日聚合 `media-heat-daily.sql` / `activity-heat-daily.sql`，喂通用组件契约）

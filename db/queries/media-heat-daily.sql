@@ -7,7 +7,7 @@ WITH win AS (
          ((date_trunc('week', date_trunc('year', CURRENT_DATE) + INTERVAL '1 year' - INTERVAL '1 day') + INTERVAL '6 days')::date) AS end_d
 ),
 days AS (
-  SELECT (w.start_d + g) AS d FROM win w, generate_series(0, 3000) g WHERE (w.start_d + g) <= w.end_d
+  SELECT (w.start_d + g) AS d FROM win w, generate_series(0, w.end_d - w.start_d) g
 ),
 agg AS (
   SELECT c.local_date AS d, c.medium, count(*) AS n,

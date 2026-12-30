@@ -1,5 +1,7 @@
 # Glance UI 设计标准（本站落地规范）
 
+> 2026-12-30 修订：[档案布局与原语](superpowers/specs/2026-12-30-archive-design.md) 优先于下文历史页面与宽度约定。领域统一 1200px 主区，1440px 记录库，正文 760px；总览 / 精选 / 预览纵向分节。旧卡片参数仅用于旧模板，不约束新集合。
+
 > 依据：上游源码实测（`internal/glance/static/css/{main,site,widgets,utils}.css`）
 > + 本站线上 `bundle.css` 变量核对（2026-12-09）。
 > 适用范围：`chenmingkai.com` 全部页面（Home / 文娱 / 健康体育）。

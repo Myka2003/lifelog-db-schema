@@ -25,8 +25,12 @@ WHERE p.kind='work' AND p.visible AND (l.subject_id IS NOT NULL OR m.entity_id I
 
 CREATE OR REPLACE VIEW serving.archive_sport WITH (security_barrier=true) AS
 WITH visible AS (
- SELECT a.public_id,s.id,s.activity_type,s.started_at,s.local_date,s.distance_m,s.duration_s,s.avg_hr,s.max_hr,s.calories
+ SELECT a.public_id,s.id,s.activity_type,s.started_at,s.local_date,s.distance_m,s.duration_s,s.avg_hr,s.max_hr,s.calories,
+        sv.mean_hr,sv.peak_hr,sv.preview,sv.basis
  FROM activity.session s JOIN serving.archive_entry a ON a.kind='session' AND a.visible AND a.source_key=s.id::text
+ LEFT JOIN activity.signal_current cur ON cur.session_id=s.id
+ LEFT JOIN activity.signal_version sv ON sv.session_id=s.id AND sv.fingerprint=cur.fingerprint
+   AND sv.source=s.source AND sv.original_id=s.external_id AND s.started_at=sv.started_at AND s.duration_s=sv.duration_s
 ), numbered AS (
  SELECT g.session_id,g.lon,g.lat,g.hr,g.speed_mps,g.elevation_m,g.distance_m,
    extract(epoch FROM g.observed_at-min(g.observed_at) OVER w) AS seconds,
@@ -57,8 +61,9 @@ SELECT v.public_id::text AS id,CASE v.activity_type
  WHEN 'elliptical' THEN '椭圆机' WHEN 'walking' THEN '步行' WHEN 'cycling' THEN '骑行' WHEN 'swimming' THEN '游泳'
  WHEN 'stair_stepper' THEN '登阶' WHEN 'hiking' THEN '徒步' ELSE '运动' END AS kind,
  to_char(v.local_date,'YYYY-MM-DD') AS day, row_number() OVER(ORDER BY v.started_at DESC,v.id DESC)::int AS pos,
- round(v.distance_m)::int AS meters,round(v.duration_s)::int AS seconds,round(v.avg_hr)::int AS hr,
- round(v.max_hr)::int AS peak,round(v.calories)::int AS kcal,coalesce(p.sig,'') AS sig,coalesce(s.samples,'[]') AS samples
+ round(v.distance_m)::int AS meters,round(v.duration_s)::int AS seconds,coalesce(round(v.avg_hr)::int,v.mean_hr) AS hr,
+ coalesce(round(v.max_hr)::int,v.peak_hr) AS peak,round(v.calories)::int AS kcal,coalesce(p.sig,'') AS sig,
+ coalesce(v.preview,s.samples,'[]') AS samples,v.basis
 FROM visible v LEFT JOIN paths p ON p.session_id=v.id LEFT JOIN series s ON s.session_id=v.id;
 
 CREATE OR REPLACE VIEW serving.archive_engineering WITH (security_barrier=true) AS

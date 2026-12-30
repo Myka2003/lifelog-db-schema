@@ -2,6 +2,8 @@
 
 Lifelog 数据底座的 schema 与种子数据真源（Neon Postgres）。
 
+**第一原则：[Raw First](docs/raw-first.md)**。先保存可验证、可重放的来源原件，再处理。Raw 不限于 SQL，任何下游用途都不能替代原件。
+
 ## 边界
 
 - **本仓库拥有数据模型**：`db/schema/`、`db/seed/`、`docs/`。
